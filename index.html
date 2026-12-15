@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRADLE – Welches Land exportiert diese Güter?</title>
+    <style>
+        :root {
+            --bg-page: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-hover: #f1f5f9;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --border-mid: #cbd5e1;
+            --accent-blue: #2563eb;
+            --accent-blue-hover: #1d4ed8;
+            --success-bg: #dcfce7;
+            --success-border: #16a34a;
+            --success-text: #14532d;
+            --warn-bg: #fef3c7;
+            --warn-text: #92400e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            line-height: 1.45;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Klassischer Tradle-Header mit durchgehender Trennlinie */
+        header {
+            width: 100%;
+            border-bottom: 1px solid var(--border-light);
+            background: var(--bg-page);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .header-inner {
+            max-width: 680px;
+            margin: 0 auto;
+            height: 54px;
+            padding: 0 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-group {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            min-width: 84px;
+        }
+
+        .header-group.right {
+            justify-content: flex-end;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .icon-btn:hover:not(:disabled) {
+            background: var(--bg-hover);
+            color: var(--text-main);
+            border-color: var(--border-light);
+        }
+
+        .icon-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            user-select: none;
+        }
+
+        .brand-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: var(--text-main);
+        }
+
+        /* Hauptcontainer im kompakten Tradle-Format */
+        main {
+            width: 100%;
+            max-width: 680px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        /* Kopfbereich über der Treemap (OEC-Stil) */
+        .treemap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.15rem 0;
+        }
+
+        .treemap-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .treemap-total {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.01em;
+        }
+
+        .treemap-total span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-right: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        /* Treemap Container (flach, ohne schwere Schatten, dünne weiße Trennlinien) */
+        #treemap-wrapper {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            background: #ffffff;
+            border: 1px solid var(--border-mid);
+            overflow: hidden;
+        }
+
+        .treemap-tile {
+            position: absolute;
+            border: 1.5px solid #ffffff;
+            padding: 6px 8px;
+            overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            user-select: none;
+            transition: filter 0.12s ease;
+        }
+
+        .treemap-tile:hover,
+        .treemap-tile.active {
+            filter: brightness(0.92);
+        }
+
+        .tile-name {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.18;
+            word-break: break-word;
+        }
+
+        .tile-sub {
+            font-size: 0.68rem;
+            color: rgba(255, 255, 255, 0.92);
+            margin-top: 2px;
+            line-height: 1.15;
+        }
+
+        .tile-pct {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            align-self: flex-start;
+        }
+
+        /* Detail-Leiste direkt unter der Treemap */
+        .inspector-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 0.75rem;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            min-height: 52px;
+        }
+
+        .inspector-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+        }
+
+        .sector-swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            margin-top: 3px;
+            flex-shrink: 0;
+        }
+
+        .inspector-title {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .inspector-sub {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .inspector-metrics {
+            text-align: right;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inspector-pct {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .inspector-val {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+
+        /* Dezente Hinweis-Leiste */
+        .hint-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .hint-toggle-btn {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-mid);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 0.35rem 0.65rem;
+            border-radius: 5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .hint-toggle-btn:hover:not(:disabled) {
+            background: var(--bg-hover);
+        }
+
+        .hint-toggle-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .hints-container {
+            display: none;
+            width: 100%;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.8rem;
+            color: var(--text-main);
+        }
+
+        .hints-container ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .hints-container li {
+            padding-left: 0.75rem;
+            border-left: 2px solid var(--accent-blue);
+        }
+
+        /* Klassisches 6-Zeilen Tradle Guess-Grid */
+        .guess-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .guess-row {
+            display: grid;
+            grid-template-columns: 1fr 92px 44px 62px;
+            gap: 0.35rem;
+            height: 38px;
+        }
+
+        .guess-cell {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            padding: 0 0.65rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .guess-row.empty .guess-cell {
+            background: #ffffff;
+            border: 1px solid var(--border-light);
+        }
+
+        .guess-cell.country {
+            justify-content: flex-start;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 700;
+        }
+
+        .guess-cell.distance {
+            justify-content: flex-end;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .guess-cell.direction {
+            justify-content: center;
+            padding: 0;
+        }
+
+        .guess-cell.proximity {
+            justify-content: flex-end;
+            font-weight: 700;
+        }
+
+        .guess-row.correct .guess-cell {
+            background: var(--success-bg);
+            border-color: var(--success-border);
+            color: var(--success-text);
+        }
+
+        .guess-row.near .guess-cell.proximity {
+            background: var(--warn-bg);
+            color: var(--warn-text);
+        }
+
+        /* Eingabefeld & Autocomplete im Tradle-Stil */
+        .input-section {
+            position: relative;
+            margin-top: 0.15rem;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.7rem;
+            color: var(--text-muted);
+            pointer-events: none;
+            display: flex;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            height: 42px;
+            padding: 0 0.75rem 0 2.2rem;
+            border: 1px solid var(--border-mid);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-blue);
+        }
+
+        input[type="text"]:disabled {
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+        }
+
+        .submit-btn {
+            height: 42px;
+            padding: 0 1.25rem;
+            background: var(--accent-blue);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: var(--accent-blue-hover);
+        }
+
+        .submit-btn:disabled {
+            background: var(--border-mid);
+            cursor: not-allowed;
+        }
+
+        .autocomplete-list {
+            position: absolute;
+            bottom: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid var(--border-mid);
+            border-radius: 6px;
+            max-height: 210px;
+            overflow-y: auto;
+            z-index: 40;
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+            display: none;
+        }
+
+        .autocomplete-item {
+            padding: 0.55rem 0.85rem;
+            font-size: 0.86rem;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-main);
+        }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .autocomplete-item:hover,
+        .autocomplete-item.selected {
+            background: var(--bg-hover);
+            font-weight: 600;
+        }
+
+        .feedback-msg {
+            font-size: 0.78rem;
+            color: #dc2626;
+            min-height: 1.15rem;
+            margin-top: 0.25rem;
+        }
+
+        /* OEC-Ergebnis-Banner am Spielende */
+        #result-panel {
+            display: none;
+            border: 1px solid var(--border-mid);
+            border-radius: 6px;
+            background: var(--bg-subtle);
+            padding: 1rem;
+            margin-top: 0.25rem;
+        }
+
+        .result-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-light);
+            flex-wrap: wrap;
+        }
+
+        .result-country-box {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .flag-svg {
+            width: 54px;
+            height: 36px;
+            border: 1px solid var(--border-mid);
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .result-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .result-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .result-summary {
+            font-size: 0.82rem;
+            color: var(--text-main);
+            margin: 0.75rem 0;
+            line-height: 1.5;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .secondary-btn {
+            height: 36px;
+            padding: 0 0.9rem;
+            background: #ffffff;
+            color: var(--text-main);
+            border: 1px solid var(--border-mid);
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .secondary-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .copy-status {
+            font-size: 0.78rem;
+            color: var(--success-text);
+            font-weight: 600;
+            align-self: center;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 50;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border: 1px solid var(--border-mid);
+            border-radius: 8px;
+            max-width: 460px;
+            width: 100%;
+            padding: 1.25rem;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .modal-header h2 {
+            font-size: 1rem;
+            font-weight: 800;
+        }
+
+        .modal-body p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.65rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin: 0.75rem 0;
+            text-align: center;
+        }
+
+        .stat-card {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            padding: 0.6rem;
+        }
+
+        .stat-num {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .stat-lbl {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 520px) {
+            #treemap-wrapper {
+                height: 290px;
+            }
+            .guess-row {
+                grid-template-columns: 1fr 78px 38px 54px;
+            }
+            .guess-cell {
+                font-size: 0.78rem;
+                padding: 0 0.45rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div class="header-group">
+            <button class="icon-btn" onclick="openModal('help-modal')" title="Spielanleitung" aria-label="Spielanleitung">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="brand">
+            <!-- Mini-Treemap SVG Icon im OEC-Stil -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="2" width="11" height="12" rx="1.5" fill="#c2850c"/>
+                <rect x="14.5" y="2" width="7.5" height="7" rx="1.5" fill="#8b1e24"/>
+                <rect x="14.5" y="10.5" width="7.5" height="11.5" rx="1.5" fill="#1d4ed8"/>
+                <rect x="2" y="15.5" width="11" height="6.5" rx="1.5" fill="#15803d"/>
+            </svg>
+            <span class="brand-title">TRADLE</span>
+        </div>
+
+        <div class="header-group right">
+            <button class="icon-btn" onclick="openModal('stats-modal')" title="Statistik" aria-label="Statistik">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                </svg>
+            </button>
+            <button class="icon-btn" onclick="resetGame()" title="Runde zurücksetzen" aria-label="Runde zurücksetzen">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main>
+    <!-- OEC-Treemap Kopfbereich -->
+    <div class="treemap-header">
+        <span class="treemap-label">Exporte nach Produktgruppen</span>
+        <div class="treemap-total"><span>Gesamtexport</span>110,4 Mrd. USD</div>
+    </div>
+
+    <!-- Treemap Visualisierung -->
+    <div id="treemap-wrapper" role="region" aria-label="Exportstruktur Treemap"></div>
+
+    <!-- Detail-Leiste für Hover / Klick -->
+    <div class="inspector-strip">
+        <div class="inspector-left">
+            <div class="sector-swatch" id="insp-swatch" style="background: #c2850c;"></div>
+            <div>
+                <div class="inspector-title" id="insp-title">Kachel auswählen für Details</div>
+                <div class="inspector-sub" id="insp-sub">Fahre mit der Maus über eine Produktgruppe oder tippe sie an.</div>
+            </div>
+        </div>
+        <div class="inspector-metrics">
+            <div class="inspector-pct" id="insp-pct">100,0%</div>
+            <div class="inspector-val" id="insp-val">110,4 Mrd. USD</div>
+        </div>
+    </div>
+
+    <!-- Optionaler Hinweis-Toggle -->
+    <div class="hint-bar">
+        <button class="hint-toggle-btn" id="btn-hint" onclick="revealHint()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Hinweis anzeigen (<span id="hint-counter">0</span>/3)</span>
+        </button>
+        <span style="font-size: 0.78rem; color: var(--text-muted);" id="attempt-label">Versuch 1 / 6</span>
+    </div>
+
+    <div class="hints-container" id="hints-box">
+        <ul id="hints-list"></ul>
+    </div>
+
+    <!-- 6-Zeilen Guess-Grid -->
+    <div class="guess-grid" id="guess-grid"></div>
+
+    <!-- Rate-Eingabe mit Autocomplete -->
+    <div class="input-section">
+        <div class="autocomplete-list" id="autocomplete-list"></div>
+        <div class="input-row">
+            <div class="input-wrapper">
+                <span class="search-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </span>
+                <input type="text" id="country-input" placeholder="Land eingeben..." autocomplete="off">
+            </div>
+            <button class="submit-btn" id="submit-btn" onclick="submitGuess()">Raten</button>
+        </div>
+        <div class="feedback-msg" id="feedback-msg"></div>
+    </div>
+
+    <!-- Ergebnis-Banner nach Spielende -->
+    <div id="result-panel">
+        <div class="result-top">
+            <div class="result-country-box">
+                <svg class="flag-svg" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="900" height="600" fill="#001489"/>
+                    <rect width="900" height="300" fill="#e03c31"/>
+                    <path d="M 0,0 L 450,300 L 0,600 Z" fill="#000000"/>
+                    <path d="M 0,0 L 540,300 L 900,300 M 0,600 L 540,300" stroke="#ffffff" stroke-width="180" fill="none"/>
+                    <path d="M 0,0 L 450,300 L 0,600" stroke="#ffb81c" stroke-width="120" fill="none"/>
+                    <path d="M 0,0 L 515,300 L 900,300 M 0,600 L 515,300" stroke="#007749" stroke-width="108" fill="none"/>
+                </svg>
+                <div>
+                    <div class="result-title" id="result-title">Südafrika</div>
+                    <div class="result-subtitle" id="result-subtitle">Gelöst in 1 von 6 Versuchen</div>
+                </div>
+            </div>
+            <div class="result-actions">
+                <button class="secondary-btn" onclick="copyResult()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>Ergebnis kopieren</span>
+                </button>
+                <button class="secondary-btn" onclick="resetGame()">Nochmal spielen</button>
+            </div>
+        </div>
+        <div class="result-summary">
+            <strong>Wirtschaftsprofil:</strong> Südafrika ist weltweit führend beim Export von Platinmetallen, Chromerz, Manganerz. Weitere Schwerpunkte bilden Gold, Eisenerz, Steinkohle, im Inland montierte Personenkraftwagen sowie Zitrusfrüchte, Tafeltrauben, Wein.
+        </div>
+        <div class="copy-status" id="copy-status"></div>
+    </div>
+</main>
+
+<!-- Anleitung Modal -->
+<div class="modal-overlay" id="help-modal" onclick="if(event.target===this) closeModal('help-modal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>Spielanleitung</h2>
+            <button class="icon-btn" onclick="closeModal('help-modal')" aria-label="Schließen">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p>Errate das gesuchte Land anhand seiner Exportstruktur in maximal <strong>6 Versuchen</strong>.</p>
+            <p>Die Treemap zeigt die wichtigsten Exportgüter proportional zu ihrem Anteil am Gesamtexport. Fahre über eine Kachel oder tippe sie an, um detaillierte Produktgruppen und Handelswerte einzublenden.</p>
+            <p>Nach jedem Tipp erhältst du die Entfernung zum gesuchten Land, die Himmelsrichtung sowie die prozentuale geografische Nähe.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Statistik Modal -->
+<div class="modal-overlay" id="stats-modal" onclick="if(event.target===this) closeModal('stats-modal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>Sitzungs-Statistik</h2>
+            <button class="icon-btn" onclick="closeModal('stats-modal')" aria-label="Schließen">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-num" id="stat-played">0</div>
+                    <div class="stat-lbl">Gespielt</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num" id="stat-won">0</div>
+                    <div class="stat-lbl">Gewonnen</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num" id="stat-avg">-</div>
+                    <div class="stat-lbl">Ø Versuche</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // 1. OEC-EXPORTDATEN (Südafrika, ohne direkte Namensnennung)
+    // =========================================================================
+    const TOTAL_EXPORT_BN = 110.4;
+
+    const EXPORT_SECTORS = [
+        {
+            name: "Platinmetalle, Gold",
+            pct: 24.8,
+            valueBn: 27.4,
+            color: "#c2850c", // OEC Edelmetalle/Steine (Ocker/Gold)
+            details: "Platinmetalle (13,2%), Goldbarren (7,8%), Rohdiamanten (3,8%)"
+        },
+        {
+            name: "Erze, Mineralien",
+            pct: 14.5,
+            valueBn: 16.0,
+            color: "#8b1e24", // OEC Mineralien (Dunkelrot/Braun)
+            details: "Eisenerz (7,1%), Manganerz (4,2%), Chromerz (3,2%)"
+        },
+        {
+            name: "Steinkohle, Brennstoffe",
+            pct: 12.2,
+            valueBn: 13.5,
+            color: "#3f3f46", // OEC Mineralische Brennstoffe (Anthrazit)
+            details: "Steinkohle (9,8%), Raffiniertes Erdöl (2,4%)"
+        },
+        {
+            name: "Eisen, Stahl, Metalle",
+            pct: 11.8,
+            valueBn: 13.0,
+            color: "#c2410c", // OEC Metalle (Terrakotta/Orange)
+            details: "Ferrolegierungen (5,4%), Rohaluminium (3,1%), Stahlhalbzeug (3,3%)"
+        },
+        {
+            name: "Fahrzeuge, Fahrzeugteile",
+            pct: 11.4,
+            valueBn: 12.6,
+            color: "#4338ca", // OEC Transportmittel (Indigo)
+            details: "Personenkraftwagen (7,2%), Nutzfahrzeuge (2,9%), Fahrzeugteile (1,3%)"
+        },
+        {
+            name: "Agrarerzeugnisse, Wein",
+            pct: 9.2,
+            valueBn: 10.2,
+            color: "#15803d", // OEC Pflanzliche Produkte (Grün)
+            details: "Zitrusfrüchte (3,4%), Tafeltrauben, Wein (2,6%), Äpfel, Birnen, Mais (3,2%)"
+        },
+        {
+            name: "Maschinen, Apparate",
+            pct: 8.3,
+            valueBn: 9.1,
+            color: "#1d4ed8", // OEC Maschinen (Blau)
+            details: "Zentrifugen, Filteranlagen (2,8%), Pumpen, Kompressoren, Elektrotechnik (5,5%)"
+        },
+        {
+            name: "Chemische Erzeugnisse",
+            pct: 7.8,
+            valueBn: 8.6,
+            color: "#be185d", // OEC Chemie (Magenta)
+            details: "Anorganische Chemikalien, Katalysatoren, Düngemittel, Kunststoffe"
+        }
+    ];
+
+    const HINTS = [
+        "Geografie: Das gesuchte Land liegt vollständig auf der Südhalbkugel an der Südspitze seines Kontinents.",
+        "Meereslage: Die Küstenlinie grenzt im Westen an den Atlantischen Ozean, im Südosten an den Indischen Ozean.",
+        "Wirtschaftsraum: Das Land umschließt einen kleinen Binnenstaat vollständig; es gehört zu den größten Volkswirtschaften seiner Region."
+    ];
+
+    const TARGET_COUNTRY = {
+        name: "Südafrika",
+        lat: -29.0,
+        lon: 24.0
+    };
+
+    // =========================================================================
+    // 2. VOLLSTÄNDIGE LÄNDERLISTE (~195 STAATEN AUF DEUTSCH)
+    // =========================================================================
+    const COUNTRIES = [
+        { name: "Afghanistan", lat: 33.9, lon: 67.7 },
+        { name: "Ägypten", lat: 26.8, lon: 30.8 },
+        { name: "Albanien", lat: 41.1, lon: 20.1 },
+        { name: "Algerien", lat: 28.0, lon: 1.6 },
+        { name: "Andorra", lat: 42.5, lon: 1.5 },
+        { name: "Angola", lat: -11.2, lon: 17.8 },
+        { name: "Antigua und Barbuda", lat: 17.0, lon: -61.8 },
+        { name: "Äquatorialguinea", lat: 1.6, lon: 10.2 },
+        { name: "Argentinien", lat: -38.4, lon: -63.6 },
+        { name: "Armenien", lat: 40.0, lon: 45.0 },
+        { name: "Aserbaidschan", lat: 40.1, lon: 47.5 },
+        { name: "Äthiopien", lat: 9.1, lon: 40.4 },
+        { name: "Australien", lat: -25.2, lon: 133.7 },
+        { name: "Bahamas", lat: 25.0, lon: -77.3 },
+        { name: "Bahrain", lat: 26.0, lon: 50.5 },
+        { name: "Bangladesch", lat: 23.6, lon: 90.3 },
+        { name: "Barbados", lat: 13.1, lon: -59.5 },
+        { name: "Belarus", lat: 53.7, lon: 27.9 },
+        { name: "Belgien", lat: 50.5, lon: 4.4 },
+        { name: "Belize", lat: 17.1, lon: -88.4 },
+        { name: "Benin", lat: 9.3, lon: 2.3 },
+        { name: "Bhutan", lat: 27.5, lon: 90.4 },
+        { name: "Bolivien", lat: -16.2, lon: -63.5 },
+        { name: "Bosnien und Herzegowina", lat: 43.9, lon: 17.6 },
+        { name: "Botswana", lat: -22.3, lon: 24.6 },
+        { name: "Brasilien", lat: -14.2, lon: -51.9 },
+        { name: "Brunei", lat: 4.5, lon: 114.7 },
+        { name: "Bulgarien", lat: 42.7, lon: 25.4 },
+        { name: "Burkina Faso", lat: 12.2, lon: -1.5 },
+        { name: "Burundi", lat: -3.3, lon: 29.9 },
+        { name: "Chile", lat: -35.6, lon: -71.5 },
+        { name: "China", lat: 35.8, lon: 104.1 },
+        { name: "Costa Rica", lat: 9.7, lon: -83.7 },
+        { name: "Dänemark", lat: 56.2, lon: 9.5 },
+        { name: "Deutschland", lat: 51.1, lon: 10.4 },
+        { name: "Dominica", lat: 15.4, lon: -61.3 },
+        { name: "Dominikanische Republik", lat: 18.7, lon: -70.1 },
+        { name: "Dschibuti", lat: 11.8, lon: 42.5 },
+        { name: "Ecuador", lat: -1.8, lon: -78.1 },
+        { name: "El Salvador", lat: 13.7, lon: -88.8 },
+        { name: "Elfenbeinküste", lat: 7.5, lon: -5.5 },
+        { name: "Eritrea", lat: 15.1, lon: 39.7 },
+        { name: "Estland", lat: 58.5, lon: 25.0 },
+        { name: "Eswatini", lat: -26.5, lon: 31.4 },
+        { name: "Fidschi", lat: -17.7, lon: 178.0 },
+        { name: "Finnland", lat: 61.9, lon: 25.7 },
+        { name: "Frankreich", lat: 46.2, lon: 2.2 },
+        { name: "Gabun", lat: -0.8, lon: 11.6 },
+        { name: "Gambia", lat: 13.4, lon: -15.3 },
+        { name: "Georgien", lat: 42.3, lon: 43.3 },
+        { name: "Ghana", lat: 7.9, lon: -1.0 },
+        { name: "Grenada", lat: 12.1, lon: -61.6 },
+        { name: "Griechenland", lat: 39.0, lon: 21.8 },
+        { name: "Guatemala", lat: 15.7, lon: -90.2 },
+        { name: "Guinea", lat: 9.9, lon: -9.6 },
+        { name: "Guinea-Bissau", lat: 11.8, lon: -15.1 },
+        { name: "Guyana", lat: 4.8, lon: -58.9 },
+        { name: "Haiti", lat: 18.9, lon: -72.2 },
+        { name: "Honduras", lat: 15.2, lon: -86.2 },
+        { name: "Indien", lat: 20.5, lon: 78.9 },
+        { name: "Indonesien", lat: -0.7, lon: 113.9 },
+        { name: "Irak", lat: 33.2, lon: 43.6 },
+        { name: "Iran", lat: 32.4, lon: 53.6 },
+        { name: "Irland", lat: 53.1, lon: -7.6 },
+        { name: "Island", lat: 64.9, lon: -19.0 },
+        { name: "Israel", lat: 31.0, lon: 34.8 },
+        { name: "Italien", lat: 41.8, lon: 12.5 },
+        { name: "Jamaika", lat: 18.1, lon: -77.2 },
+        { name: "Japan", lat: 36.2, lon: 138.2 },
+        { name: "Jemen", lat: 15.5, lon: 48.5 },
+        { name: "Jordanien", lat: 30.5, lon: 36.2 },
+        { name: "Kambodscha", lat: 12.5, lon: 104.9 },
+        { name: "Kamerun", lat: 7.3, lon: 12.3 },
+        { name: "Kanada", lat: 56.1, lon: -106.3 },
+        { name: "Kap Verde", lat: 16.5, lon: -23.0 },
+        { name: "Kasachstan", lat: 48.0, lon: 66.9 },
+        { name: "Katar", lat: 25.3, lon: 51.1 },
+        { name: "Kenia", lat: -0.0, lon: 37.9 },
+        { name: "Kirgisistan", lat: 41.2, lon: 74.7 },
+        { name: "Kiribati", lat: -3.3, lon: -168.7 },
+        { name: "Kolumbien", lat: 4.5, lon: -74.2 },
+        { name: "Komoren", lat: -11.6, lon: 43.3 },
+        { name: "Kongo (Demokratische Republik)", lat: -4.0, lon: 21.7 },
+        { name: "Kongo (Republik)", lat: -0.2, lon: 15.8 },
+        { name: "Kroatien", lat: 45.1, lon: 15.2 },
+        { name: "Kuba", lat: 21.5, lon: -77.7 },
+        { name: "Kuwait", lat: 29.3, lon: 47.4 },
+        { name: "Laos", lat: 19.8, lon: 102.4 },
+        { name: "Lesotho", lat: -29.6, lon: 28.2 },
+        { name: "Lettland", lat: 56.8, lon: 24.6 },
+        { name: "Libanon", lat: 33.8, lon: 35.8 },
+        { name: "Liberia", lat: 6.4, lon: -9.4 },
+        { name: "Libyen", lat: 26.3, lon: 17.2 },
+        { name: "Liechtenstein", lat: 47.1, lon: 9.5 },
+        { name: "Litauen", lat: 55.1, lon: 23.8 },
+        { name: "Luxemburg", lat: 49.8, lon: 6.1 },
+        { name: "Madagaskar", lat: -18.7, lon: 46.8 },
+        { name: "Malawi", lat: -13.2, lon: 34.3 },
+        { name: "Malaysia", lat: 4.2, lon: 101.9 },
+        { name: "Malediven", lat: 3.2, lon: 73.2 },
+        { name: "Mali", lat: 17.5, lon: -3.9 },
+        { name: "Malta", lat: 35.9, lon: 14.3 },
+        { name: "Marokko", lat: 31.7, lon: -7.0 },
+        { name: "Marshallinseln", lat: 7.1, lon: 171.1 },
+        { name: "Mauretanien", lat: 21.0, lon: -10.9 },
+        { name: "Mauritius", lat: -20.3, lon: 57.5 },
+        { name: "Mexiko", lat: 23.6, lon: -102.5 },
+        { name: "Mikronesien", lat: 7.4, lon: 150.5 },
+        { name: "Moldau", lat: 47.4, lon: 28.3 },
+        { name: "Monaco", lat: 43.7, lon: 7.4 },
+        { name: "Mongolei", lat: 46.8, lon: 103.8 },
+        { name: "Montenegro", lat: 42.7, lon: 19.3 },
+        { name: "Mosambik", lat: -18.6, lon: 35.5 },
+        { name: "Myanmar", lat: 21.9, lon: 95.9 },
+        { name: "Namibia", lat: -22.9, lon: 18.4 },
+        { name: "Nauru", lat: -0.5, lon: 166.9 },
+        { name: "Nepal", lat: 28.3, lon: 84.1 },
+        { name: "Neuseeland", lat: -40.9, lon: 174.8 },
+        { name: "Nicaragua", lat: 12.8, lon: -85.2 },
+        { name: "Niederlande", lat: 52.1, lon: 5.2 },
+        { name: "Niger", lat: 17.6, lon: 8.0 },
+        { name: "Nigeria", lat: 9.0, lon: 8.6 },
+        { name: "Nordkorea", lat: 40.3, lon: 127.5 },
+        { name: "Nordmazedonien", lat: 41.6, lon: 21.7 },
+        { name: "Norwegen", lat: 60.4, lon: 8.4 },
+        { name: "Oman", lat: 21.4, lon: 55.9 },
+        { name: "Österreich", lat: 47.5, lon: 14.5 },
+        { name: "Osttimor", lat: -8.8, lon: 125.7 },
+        { name: "Pakistan", lat: 30.3, lon: 69.3 },
+        { name: "Palau", lat: 7.5, lon: 134.5 },
+        { name: "Panama", lat: 8.5, lon: -80.7 },
+        { name: "Papua-Neuguinea", lat: -6.3, lon: 143.9 },
+        { name: "Paraguay", lat: -23.4, lon: -58.4 },
+        { name: "Peru", lat: -9.1, lon: -75.0 },
+        { name: "Philippinen", lat: 12.8, lon: 121.7 },
+        { name: "Polen", lat: 51.9, lon: 19.1 },
+        { name: "Portugal", lat: 39.3, lon: -8.2 },
+        { name: "Ruanda", lat: -1.9, lon: 29.8 },
+        { name: "Rumänien", lat: 45.9, lon: 24.9 },
+        { name: "Russland", lat: 61.5, lon: 105.3 },
+        { name: "Salomonen", lat: -9.6, lon: 160.1 },
+        { name: "Sambia", lat: -13.1, lon: 27.8 },
+        { name: "Samoa", lat: -13.7, lon: -172.1 },
+        { name: "San Marino", lat: 43.9, lon: 12.4 },
+        { name: "São Tomé und Príncipe", lat: 0.1, lon: 6.6 },
+        { name: "Saudi-Arabien", lat: 23.8, lon: 45.0 },
+        { name: "Schweden", lat: 60.1, lon: 18.6 },
+        { name: "Schweiz", lat: 46.8, lon: 8.2 },
+        { name: "Senegal", lat: 14.4, lon: -14.4 },
+        { name: "Serbien", lat: 44.0, lon: 21.0 },
+        { name: "Seychellen", lat: -4.6, lon: 55.4 },
+        { name: "Sierra Leone", lat: 8.4, lon: -11.7 },
+        { name: "Simbabwe", lat: -19.0, lon: 29.1 },
+        { name: "Singapur", lat: 1.3, lon: 103.8 },
+        { name: "Slowakei", lat: 48.6, lon: 19.6 },
+        { name: "Slowenien", lat: 46.1, lon: 14.9 },
+        { name: "Somalia", lat: 5.1, lon: 46.1 },
+        { name: "Spanien", lat: 40.4, lon: -3.7 },
+        { name: "Sri Lanka", lat: 7.8, lon: 80.7 },
+        { name: "St. Kitts und Nevis", lat: 17.3, lon: -62.7 },
+        { name: "St. Lucia", lat: 13.9, lon: -60.9 },
+        { name: "St. Vincent und die Grenadinen", lat: 12.9, lon: -61.2 },
+        { name: "Südafrika", lat: -29.0, lon: 24.0 },
+        { name: "Sudan", lat: 12.8, lon: 30.2 },
+        { name: "Südkorea", lat: 35.9, lon: 127.7 },
+        { name: "Südsudan", lat: 6.8, lon: 31.3 },
+        { name: "Suriname", lat: 3.9, lon: -56.0 },
+        { name: "Syrien", lat: 34.8, lon: 38.9 },
+        { name: "Tadschikistan", lat: 38.8, lon: 71.2 },
+        { name: "Taiwan", lat: 23.6, lon: 120.9 },
+        { name: "Tansania", lat: -6.3, lon: 34.8 },
+        { name: "Thailand", lat: 15.8, lon: 100.9 },
+        { name: "Togo", lat: 8.6, lon: 0.8 },
+        { name: "Tonga", lat: -21.1, lon: -175.1 },
+        { name: "Trinidad und Tobago", lat: 10.6, lon: -61.2 },
+        { name: "Tschad", lat: 15.4, lon: 18.7 },
+        { name: "Tschechien", lat: 49.8, lon: 15.4 },
+        { name: "Tunesien", lat: 33.8, lon: 9.5 },
+        { name: "Türkei", lat: 38.9, lon: 35.2 },
+        { name: "Turkmenistan", lat: 38.9, lon: 59.5 },
+        { name: "Tuvalu", lat: -7.1, lon: 177.6 },
+        { name: "Uganda", lat: 1.3, lon: 32.2 },
+        { name: "Ukraine", lat: 48.3, lon: 31.1 },
+        { name: "Ungarn", lat: 47.1, lon: 19.5 },
+        { name: "Uruguay", lat: -32.5, lon: -55.7 },
+        { name: "Usbekistan", lat: 41.3, lon: 64.5 },
+        { name: "Vanuatu", lat: -15.3, lon: 166.9 },
+        { name: "Vatikanstadt", lat: 41.9, lon: 12.4 },
+        { name: "Venezuela", lat: 6.4, lon: -66.5 },
+        { name: "Vereinigte Arabische Emirate", lat: 23.4, lon: 53.8 },
+        { name: "Vereinigte Staaten", lat: 37.0, lon: -95.7 },
+        { name: "Vereinigtes Königreich", lat: 55.3, lon: -3.4 },
+        { name: "Vietnam", lat: 14.0, lon: 108.2 },
+        { name: "Zentralafrikanische Republik", lat: 6.6, lon: 20.9 },
+        { name: "Zypern", lat: 35.1, lon: 33.4 }
+    ];
+
+    // =========================================================================
+    // 3. SPIELZUSTAND & INITIALISIERUNG
+    // =========================================================================
+    const MAX_ATTEMPTS = 6;
+    let guesses = [];
+    let gameOver = false;
+    let revealedHints = 0;
+    let dropdownIndex = -1;
+    let sessionStats = { played: 0, won: 0, totalAttempts: 0 };
+
+    window.onload = function() {
+        renderTreemap();
+        renderGuessGrid();
+        setupAutocomplete();
+        window.addEventListener('resize', renderTreemap);
+    };
+
+    // =========================================================================
+    // 4. TREEMAP-RENDERING IM OEC-STIL
+    // =========================================================================
+    function renderTreemap() {
+        const wrapper = document.getElementById('treemap-wrapper');
+        wrapper.innerHTML = '';
+        const width = wrapper.clientWidth;
+        const height = wrapper.clientHeight;
+
+        const items = [...EXPORT_SECTORS].sort((a, b) => b.pct - a.pct);
+
+        function partition(nodes, x, y, w, h) {
+            if (nodes.length === 0) return;
+            if (nodes.length === 1) {
+                drawTile(nodes[0], x, y, w, h);
+                return;
+            }
+
+            const total = nodes.reduce((acc, item) => acc + item.pct, 0);
+            let running = 0;
+            let split = 0;
+
+            for (let i = 0; i < nodes.length; i++) {
+                running += nodes[i].pct;
+                if (running >= total / 2) {
+                    split = i + 1;
+                    break;
+                }
+            }
+            if (split >= nodes.length) split = nodes.length - 1;
+
+            const leftNodes = nodes.slice(0, split);
+            const rightNodes = nodes.slice(split);
+            const ratio = leftNodes.reduce((acc, item) => acc + item.pct, 0) / total;
+
+            if (w >= h) {
+                const wLeft = w * ratio;
+                partition(leftNodes, x, y, wLeft, h);
+                partition(rightNodes, x + wLeft, y, w - wLeft, h);
+            } else {
+                const hTop = h * ratio;
+                partition(leftNodes, x, y, w, hTop);
+                partition(rightNodes, x, y + hTop, w, h - hTop);
+            }
+        }
+
+        function drawTile(item, x, y, w, h) {
+            const tile = document.createElement('div');
+            tile.className = 'treemap-tile';
+            tile.style.left = `${x}px`;
+            tile.style.top = `${y}px`;
+            tile.style.width = `${w}px`;
+            tile.style.height = `${h}px`;
+            tile.style.backgroundColor = item.color;
+
+            const showName = w > 58 && h > 36;
+            const showSub = w > 125 && h > 72;
+
+            tile.innerHTML = `
+                <div>
+                    ${showName ? `<div class="tile-name">${item.name}</div>` : ''}
+                    ${showSub ? `<div class="tile-sub">${item.details}</div>` : ''}
+                </div>
+                <div class="tile-pct">${item.pct.toFixed(1).replace('.', ',')}%</div>
+            `;
+
+            const updateDetails = () => {
+                document.querySelectorAll('.treemap-tile').forEach(el => el.classList.remove('active'));
+                tile.classList.add('active');
+                document.getElementById('insp-swatch').style.backgroundColor = item.color;
+                document.getElementById('insp-title').textContent = item.name;
+                document.getElementById('insp-sub').textContent = item.details;
+                document.getElementById('insp-pct').textContent = `${item.pct.toFixed(1).replace('.', ',')}%`;
+                document.getElementById('insp-val').textContent = `${item.valueBn.toFixed(1).replace('.', ',')} Mrd. USD`;
+            };
+
+            tile.addEventListener('mouseenter', updateDetails);
+            tile.addEventListener('click', updateDetails);
+
+            wrapper.appendChild(tile);
+        }
+
+        partition(items, 0, 0, width, height);
+    }
+
+    // =========================================================================
+    // 5. HINWEISE & MODALS
+    // =========================================================================
+    function revealHint() {
+        if (revealedHints >= HINTS.length) return;
+        const box = document.getElementById('hints-box');
+        const list = document.getElementById('hints-list');
+        box.style.display = 'block';
+
+        const li = document.createElement('li');
+        li.textContent = HINTS[revealedHints];
+        list.appendChild(li);
+
+        revealedHints++;
+        document.getElementById('hint-counter').textContent = revealedHints;
+
+        if (revealedHints >= HINTS.length) {
+            document.getElementById('btn-hint').disabled = true;
+        }
+    }
+
+    function openModal(id) {
+        if (id === 'stats-modal') {
+            document.getElementById('stat-played').textContent = sessionStats.played;
+            document.getElementById('stat-won').textContent = sessionStats.won;
+            const avg = sessionStats.won > 0
+                ? (sessionStats.totalAttempts / sessionStats.won).toFixed(1).replace('.', ',')
+                : '-';
+            document.getElementById('stat-avg').textContent = avg;
+        }
+        document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // =========================================================================
+    // 6. GEOGRAFISCHE BERECHNUNGEN & SVG-PFEIL
+    // =========================================================================
+    function toRad(deg) {
+        return (deg * Math.PI) / 180;
+    }
+
+    function toDeg(rad) {
+        return (rad * 180) / Math.PI;
+    }
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return Math.round(R * c);
+    }
+
+    function getBearingDegrees(lat1, lon1, lat2, lon2) {
+        const phi1 = toRad(lat1);
+        const phi2 = toRad(lat2);
+        const dLon = toRad(lon2 - lon1);
+        const y = Math.sin(dLon) * Math.cos(phi2);
+        const x = Math.cos(phi1) * Math.sin(phi2) -
+                  Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+        return Math.round((toDeg(Math.atan2(y, x)) + 360) % 360);
+    }
+
+    function getDirectionSvg(bearingDeg, isCorrect) {
+        if (isCorrect) {
+            return `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Treffer">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            `;
+        }
+        return `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${bearingDeg}deg);" aria-label="Richtung ${bearingDeg} Grad">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+        `;
+    }
+
+    function getProximityPct(distanceKm) {
+        const maxDist = 20000;
+        return Math.max(0, Math.round((1 - distanceKm / maxDist) * 100));
+    }
+
+    // =========================================================================
+    // 7. AUTOCOMPLETE & SPIELABLAUF
+    // =========================================================================
+    function setupAutocomplete() {
+        const input = document.getElementById('country-input');
+        const list = document.getElementById('autocomplete-list');
+
+        input.addEventListener('input', () => {
+            const term = input.value.trim().toLowerCase();
+            list.innerHTML = '';
+            dropdownIndex = -1;
+            document.getElementById('feedback-msg').textContent = '';
+
+            if (!term) {
+                list.style.display = 'none';
+                return;
+            }
+
+            const filtered = COUNTRIES.filter(c =>
+                c.name.toLowerCase().includes(term) &&
+                !guesses.some(g => g.name === c.name)
+            ).slice(0, 8);
+
+            if (filtered.length === 0) {
+                list.style.display = 'none';
+                return;
+            }
+
+            filtered.forEach(country => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.textContent = country.name;
+                item.addEventListener('click', () => {
+                    input.value = country.name;
+                    list.style.display = 'none';
+                    submitGuess();
+                });
+                list.appendChild(item);
+            });
+
+            list.style.display = 'block';
+        });
+
+        input.addEventListener('keydown', (e) => {
+            const items = list.querySelectorAll('.autocomplete-item');
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                dropdownIndex = Math.min(dropdownIndex + 1, items.length - 1);
+                highlightDropdown(items);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                dropdownIndex = Math.max(dropdownIndex - 1, 0);
+                highlightDropdown(items);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (dropdownIndex >= 0 && items[dropdownIndex]) {
+                    input.value = items[dropdownIndex].textContent;
+                    list.style.display = 'none';
+                }
+                submitGuess();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.input-section')) {
+                list.style.display = 'none';
+            }
+        });
+    }
+
+    function highlightDropdown(items) {
+        items.forEach((el, idx) => {
+            el.classList.toggle('selected', idx === dropdownIndex);
+        });
+    }
+
+    function submitGuess() {
+        if (gameOver) return;
+
+        const input = document.getElementById('country-input');
+        const feedback = document.getElementById('feedback-msg');
+        const val = input.value.trim();
+
+        if (!val) {
+            feedback.textContent = "Bitte gib einen Ländernamen ein.";
+            return;
+        }
+
+        const country = COUNTRIES.find(c => c.name.toLowerCase() === val.toLowerCase());
+        if (!country) {
+            feedback.textContent = "Land nicht in der Liste gefunden.";
+            return;
+        }
+
+        if (guesses.some(g => g.name === country.name)) {
+            feedback.textContent = "Dieses Land wurde bereits geraten.";
+            return;
+        }
+
+        feedback.textContent = "";
+        input.value = "";
+        document.getElementById('autocomplete-list').style.display = 'none';
+
+        const isCorrect = country.name === TARGET_COUNTRY.name;
+        const dist = isCorrect ? 0 : getDistanceKm(country.lat, country.lon, TARGET_COUNTRY.lat, TARGET_COUNTRY.lon);
+        const bearing = isCorrect ? 0 : getBearingDegrees(country.lat, country.lon, TARGET_COUNTRY.lat, TARGET_COUNTRY.lon);
+        const prox = isCorrect ? 100 : getProximityPct(dist);
+
+        guesses.push({
+            name: country.name,
+            dist,
+            bearing,
+            prox,
+            isCorrect
+        });
+
+        renderGuessGrid();
+
+        if (isCorrect) {
+            finishGame(true);
+        } else if (guesses.length >= MAX_ATTEMPTS) {
+            finishGame(false);
+        } else {
+            document.getElementById('attempt-label').textContent = `Versuch ${guesses.length + 1} / ${MAX_ATTEMPTS}`;
+        }
+    }
+
+    function renderGuessGrid() {
+        const grid = document.getElementById('guess-grid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < MAX_ATTEMPTS; i++) {
+            const g = guesses[i];
+            const row = document.createElement('div');
+
+            if (!g) {
+                row.className = 'guess-row empty';
+                row.innerHTML = `
+                    <div class="guess-cell"></div>
+                    <div class="guess-cell"></div>
+                    <div class="guess-cell"></div>
+                    <div class="guess-cell"></div>
+                `;
+                grid.appendChild(row);
+                continue;
+            }
+
+            const nearClass = !g.isCorrect && g.prox >= 75 ? 'near' : '';
+            row.className = `guess-row ${g.isCorrect ? 'correct' : ''} ${nearClass}`;
+            row.innerHTML = `
+                <div class="guess-cell country" title="${g.name}">${g.name}</div>
+                <div class="guess-cell distance">${g.dist.toLocaleString('de-DE')} km</div>
+                <div class="guess-cell direction">${getDirectionSvg(g.bearing, g.isCorrect)}</div>
+                <div class="guess-cell proximity">${g.prox}%</div>
+            `;
+            grid.appendChild(row);
+        }
+    }
+
+    function finishGame(won) {
+        gameOver = true;
+        document.getElementById('country-input').disabled = true;
+        document.getElementById('submit-btn').disabled = true;
+
+        sessionStats.played++;
+        if (won) {
+            sessionStats.won++;
+            sessionStats.totalAttempts += guesses.length;
+        }
+
+        const panel = document.getElementById('result-panel');
+        const subtitle = document.getElementById('result-subtitle');
+        panel.style.display = 'block';
+
+        if (won) {
+            subtitle.textContent = `Gelöst in ${guesses.length} von ${MAX_ATTEMPTS} Versuchen`;
+        } else {
+            subtitle.textContent = `Nicht erraten (${MAX_ATTEMPTS}/${MAX_ATTEMPTS} Versuche)`;
+        }
+    }
+
+    function copyResult() {
+        const score = guesses.some(g => g.isCorrect) ? `${guesses.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
+        const lines = guesses.map((g, idx) => {
+            const status = g.isCorrect ? '[TREFFER]' : `[${g.prox}% | ${g.dist.toLocaleString('de-DE')} km]`;
+            return `${idx + 1}. ${status}`;
+        });
+
+        const text = `TRADLE DE – ${score}\n${lines.join('\n')}`;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+
+        const statusEl = document.getElementById('copy-status');
+        statusEl.textContent = "Auswertung in die Zwischenablage kopiert.";
+        setTimeout(() => { statusEl.textContent = ""; }, 3000);
+    }
+
+    function resetGame() {
+        guesses = [];
+        gameOver = false;
+        revealedHints = 0;
+
+        document.getElementById('country-input').disabled = false;
+        document.getElementById('country-input').value = '';
+        document.getElementById('submit-btn').disabled = false;
+        document.getElementById('attempt-label').textContent = `Versuch 1 / ${MAX_ATTEMPTS}`;
+        document.getElementById('feedback-msg').textContent = '';
+        document.getElementById('result-panel').style.display = 'none';
+        document.getElementById('copy-status').textContent = '';
+
+        document.getElementById('hints-box').style.display = 'none';
+        document.getElementById('hints-list').innerHTML = '';
+        document.getElementById('hint-counter').textContent = '0';
+        document.getElementById('btn-hint').disabled = false;
+
+        document.querySelectorAll('.treemap-tile').forEach(el => el.classList.remove('active'));
+        document.getElementById('insp-swatch').style.backgroundColor = '#c2850c';
+        document.getElementById('insp-title').textContent = 'Kachel auswählen für Details';
+        document.getElementById('insp-sub').textContent = 'Fahre mit der Maus über eine Produktgruppe oder tippe sie an.';
+        document.getElementById('insp-pct').textContent = '100,0%';
+        document.getElementById('insp-val').textContent = '110,4 Mrd. USD';
+
+        renderGuessGrid();
+    }
+</script>
+
+</body>
+</html>
